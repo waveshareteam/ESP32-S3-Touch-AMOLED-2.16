@@ -1,74 +1,99 @@
 <div align="center">
   <h1>ESP32-S3-Touch-AMOLED-2.16</h1>
-  <p><strong>ESP32-S3 2.16 英寸 480 × 480 QSPI AMOLED 触摸开发板</strong></p>
-  <p><img src="docs/assets/ESP32-S3-Touch-AMOLED-2.16-details-1.jpg" alt="Waveshare ESP32-S3-Touch-AMOLED-2.16 开发板的两个透视角度产品渲染图" width="720"></p>
+  <p><strong>配备 2.16 英寸 480 × 480 QSPI AMOLED 触摸屏的 ESP32-S3 开发板</strong></p>
+  <p><a href="README.md">English</a> | <strong>简体中文</strong></p>
   <p>
-    <a href="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/actions/workflows/examples.yml"><img alt="构建示例" src="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/actions/workflows/examples.yml/badge.svg"></a>
-    <a href="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/releases/latest"><img alt="最新发布" src="https://img.shields.io/github/v/release/waveshareteam/ESP32-S3-Touch-AMOLED-2.16"></a>
+    <a href="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/actions/workflows/build.yml"><img alt="构建" src="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/actions/workflows/build.yml/badge.svg"></a>
+    <a href="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/waveshareteam/ESP32-S3-Touch-AMOLED-2.16"></a>
     <a href="LICENSE"><img alt="许可证" src="https://img.shields.io/github/license/waveshareteam/ESP32-S3-Touch-AMOLED-2.16"></a>
   </p>
-  <p><a href="README.md">English</a></p>
   <p>
-    <a href="https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm">🌐 产品页面</a> ·
-    <a href="firmware/README_ZH.md">📦 固件</a> ·
-    <a href="examples/esp-idf/">🧩 ESP-IDF 示例</a> ·
-    <a href="examples/arduino/">🔧 Arduino 示例</a> ·
-    <a href="docs/repository-structure_ZH.md">📚 文档</a>
+    <a href="https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm">🛒 产品</a> &middot;
+    <a href="https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/releases/latest">📦 固件</a> &middot;
+    <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot;
+    <a href="examples/arduino/examples/">🔧 Arduino</a> &middot;
+    <a href="https://docs.waveshare.net/ESP32-S3-Touch-AMOLED-2.16/">📖 文档</a>
   </p>
+  <p><img src="docs/images/esp32-s3-touch-amoled-2.16.jpg" alt="ESP32-S3-Touch-AMOLED-2.16 开发板" width="500"></p>
 </div>
 
 ---
 
 ## ✨ 概述
 
-这是 ESP32-S3-Touch-AMOLED-2.16 的单产品仓库，提供第一方 ESP-IDF 和
-Arduino 示例、出厂恢复固件、原理图和机械尺寸资料。
+ESP32-S3-Touch-AMOLED-2.16 集成了方形触摸屏、六轴运动传感器、音频和电池管理电路。可以用单个示例调试外设，也可以编译[出厂桌面](examples/factory/README_ZH.md)，体验音乐播放、阅读和语音助手。
 
-## 🖥️ 硬件概览
-
-| 项目 | 器件 / 接口 |
+| 功能 | 器件或接口 |
 | --- | --- |
-| MCU | ESP32-S3 |
-| 显示 | 2.16 英寸 480 × 480 QSPI AMOLED（CO5300） |
-| 触摸 | CST9220 电容触摸控制器 |
-| 电源和运动 | AXP2101 和 QMI8658 |
-| 音频 | ES7210 ADC 和 ES8311 编解码器 |
-| 板级支持 | `waveshare/esp32_s3_touch_amoled_2_16` `^2.0.1` |
-| 硬件资料 | [原理图](schematic/) 和 [尺寸](dimensions/) |
+| 主控 | ESP32-S3R8 |
+| 存储器 | 16 MB Flash，8 MB PSRAM |
+| 显示 | 2.16 英寸 480 × 480 AMOLED，CO5300，QSPI 接口 |
+| 触摸 | CST9220 电容触控，I²C 接口 |
+| 电源与时钟 | AXP2101 和 PCF85063A |
+| 运动 | QMI8658 六轴传感器 |
+| 音频 | ES7210 麦克风 ADC 和 ES8311 编解码器 |
+| 存储卡 | microSD，单线 SDMMC 接口 |
 
-## 📦 固件
+## 📦 快速开始
 
-仓库中的出厂镜像是不可变的恢复交付物，不是示例构建输出。请参阅
-[固件和出厂恢复](docs/firmware_ZH.md)；该镜像的源代码和构建说明目前未包含在本仓库中。
+1. 从[最新版本](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/releases/latest)下载所需示例的 `*-combined.zip`。
+2. 解压后运行 `python -m pip install esptool` 安装烧录工具。
+3. 通过 USB 数据线连接开发板。
+4. 将 `<PORT>` 替换为开发板串口，在 Windows 运行 `flash_combined.bat <PORT>`，在 Linux 运行 `./flash_combined.sh <PORT>`。
+5. 如果开发板没有自动重启，请手动复位。
 
-## 🧪 示例和工具链
+恢复出厂演示时，请在 [`firmware`](firmware/) 目录下载文件名带 `FactoryOnly` 的文件。
 
-5 个第一方 ESP-IDF 项目使用 ESP-IDF `v5.5.5` 和 `v6.0.2` 测试；7 个第一方
-Arduino 草图使用 Arduino-ESP32 `3.3.11` 测试。随附库中的示例不进入产品矩阵。
+## 🧪 示例
 
-- [ESP-IDF 示例](examples/esp-idf/)
-- [Arduino 示例](examples/arduino/)
-- [持续集成](docs/ci_ZH.md)
+### ESP-IDF
 
-## 📚 文档
+| 示例 | 主要功能 |
+| --- | --- |
+| [01_AXP2101](examples/esp-idf/01_AXP2101/README_ZH.md) | 通过串口查看 AXP2101 电源轨和充电状态 |
+| [02_lvgl_demo_v9](examples/esp-idf/02_lvgl_demo_v9/README_ZH.md) | 运行 LVGL 9 图形性能测试 |
+| [03_esp-brookesia](examples/esp-idf/03_esp-brookesia/README_ZH.md) | 在 ESP-Brookesia 桌面启动 Squareline 应用 |
+| [04_Immersive_block](examples/esp-idf/04_Immersive_block/README_ZH.md) | 倾斜开发板控制彩色方块移动 |
+| [05_Spec_Analyzer](examples/esp-idf/05_Spec_Analyzer/README_ZH.md) | 显示麦克风输入的 64 段频谱 |
 
-- [仓库结构](docs/repository-structure_ZH.md)
-- [组件与兼容性](docs/components_ZH.md)
-- [固件边界](docs/firmware_ZH.md)
-- [Brookesia 说明](docs/brookesia_ZH.md)
-- [发布工具](releases/README_ZH.md)
+### Arduino
 
-## 🗂️ 仓库布局
+| 示例 | 主要功能 |
+| --- | --- |
+| [01_HelloWorld](examples/arduino/examples/01_HelloWorld/README_ZH.md) | 在 AMOLED 屏幕上绘制文字 |
+| [02_GFX_AsciiTable](examples/arduino/examples/02_GFX_AsciiTable/README_ZH.md) | 用 Arduino GFX 显示字符表 |
+| [03_LVGL_AXP2101_ADC_Data](examples/arduino/examples/03_LVGL_AXP2101_ADC_Data/README_ZH.md) | 用 LVGL 显示电源和电池数据 |
+| [04_LVGL_QMI8658_ui](examples/arduino/examples/04_LVGL_QMI8658_ui/README_ZH.md) | 绘制 QMI8658 三轴加速度曲线 |
+| [05_LVGL_Widgets](examples/arduino/examples/05_LVGL_Widgets/README_ZH.md) | 体验触控和自动旋转的 LVGL 音乐界面 |
+| [06_ES7210](examples/arduino/examples/06_ES7210/README_ZH.md) | 通过 ES7210 检测人声活动 |
+| [07_ES8311](examples/arduino/examples/07_ES8311/README_ZH.md) | 播放内置 PCM 片段并将 I²S 输入送至扬声器 |
 
-`examples/` 保存第一方源代码项目；`firmware/` 保存独立的出厂交付物；`releases/`
-保存打包辅助工具。CI 范围和文档所有权见[结构指南](docs/repository-structure_ZH.md)。
+草图共用仓库中的 [Arduino 库](examples/arduino/libraries/)。
 
-## 🤝 支持与贡献
+### 出厂固件
 
-产品支持请参阅 [SUPPORT_ZH.md](SUPPORT_ZH.md)，贡献要求请参阅
-[CONTRIBUTING_ZH.md](CONTRIBUTING_ZH.md)。本仓库没有经核实的私密漏洞报告渠道，
-因此不在此宣传安全报告方式。
+[出厂工程](examples/factory/README_ZH.md)提供 12 个应用和 USB 读卡器功能。编译时会一并打包内置音乐和语音提示。
+
+## 🛠️ 开发环境
+
+| 开发框架 | 版本 | 示例数 |
+| --- | --- | ---: |
+| ESP-IDF | `v6.1.1` | 5 |
+| Arduino-ESP32 | `3.3.11` | 7 |
+| 出厂固件（ESP-IDF） | `v6.1.1` | 1 |
+
+## 📚 资料
+
+- [原理图](hardware/schematic/)
+- [机械资料（尺寸图和 3D 模型）](hardware/mechanical/)
+- [产品页](https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm)
+- [Wiki](https://docs.waveshare.net/ESP32-S3-Touch-AMOLED-2.16/)
+
+## 🤝 支持
+
+- 遇到示例或仓库问题，请[提交 issue](https://gitee.com/waveshare/ESP32-S3-Touch-AMOLED-2.16/issues)。
+- 产品使用、硬件或订单问题请联系[微雪技术支持](https://docs.waveshare.net/ESP32-S3-Touch-AMOLED-2.16/Technical-Support/)。
 
 ## 📄 许可证
 
-本仓库采用 Apache License 2.0，见 [LICENSE](LICENSE)。
+Apache License 2.0，详见 [LICENSE](LICENSE)。

@@ -1,24 +1,19 @@
-# 固件
+# 出厂固件
 
-[English](README.md) · [首页](../README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-适用于 ESP32-S3-Touch-AMOLED-2.16（ESP32-S3，16 MB Flash）的出厂恢复固件。
-每个文件都是从 `0x0` 烧录的完整合并镜像，历史版本保留。
+从 `0x0` 烧录下方 16 MiB 合并镜像，即可恢复 ESP32-S3-Touch-AMOLED-2.16 的出厂固件。[出厂源码](../examples/factory/README_ZH.md)包含方屏桌面和编译说明。
 
-| 文件 | 版本日期 | 用途 | 烧录偏移 |
-| --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | 2026-10-30 | 出厂恢复固件 | `0x0` |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20260318.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20260318.bin) | 2026-03-18 | 历史出厂恢复固件 | `0x0` |
+| 文件 | 用途 |
+| --- | --- |
+| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin) | 12 个应用的方屏桌面，支持 Hi ESP 唤醒、动态表情和 USB 读卡器 |
 
-恢复最新出厂固件前，先整片擦除 Flash：
+SHA-256 `d9712d5ec28390bd4c555fa16e1e4b3372adb4a15aac2d2ff9426c4a46841f00`
 
-```sh
-python -m esptool --chip esp32s3 erase-flash
-python -m esptool --chip esp32s3 write-flash 0x0 ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin
+请先备份数据。以下命令会擦除整个 Flash 并恢复出厂固件，请将 `<PORT>` 替换为开发板串口。
+
+```bash
+python -m pip install esptool
+python -m esptool --chip esp32s3 --port <PORT> erase-flash
+python -m esptool --chip esp32s3 --port <PORT> write-flash 0x0 ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin
 ```
-
-2026-10-30 镜像的 SHA-256：
-`9cde9793955cb26dcc1d92c83b3090afc5f15f75ee8dcd077e2d0ecd481cd5ac`。
-本次仅按发布规范重命名，BIN 内容未变。
-这些镜像属于独立的出厂交付，不是示例 CI 的输入或输出。
-此处未包含源代码和构建说明，请参阅[固件文档](../docs/firmware_ZH.md)。

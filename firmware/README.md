@@ -1,24 +1,19 @@
-# Firmware
+# Factory firmware
 
-[简体中文](README_ZH.md) · [Home](../README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-Factory recovery images for ESP32-S3-Touch-AMOLED-2.16 (ESP32-S3, 16 MB Flash).
-Each file is a complete merged image written at `0x0`. Previous versions are retained.
+Flash the 16 MiB combined image at offset `0x0` to restore the ESP32-S3-Touch-AMOLED-2.16. The [factory source](../examples/factory/) includes the square desktop and build instructions.
 
-| File | Version date | Purpose | Flash offset |
-| --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | 2026-10-30 | Factory recovery | `0x0` |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20260318.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20260318.bin) | 2026-03-18 | Historical factory recovery image | `0x0` |
+| File | Purpose |
+| --- | --- |
+| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin](ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin) | 12-app desktop with Hi ESP wake-up, animated expressions and a USB card reader |
 
-Erase the entire Flash before restoring the latest factory image:
+SHA-256 `d9712d5ec28390bd4c555fa16e1e4b3372adb4a15aac2d2ff9426c4a46841f00`
 
-```sh
-python -m esptool --chip esp32s3 erase-flash
-python -m esptool --chip esp32s3 write-flash 0x0 ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin
+Back up your data first. The following commands erase all flash contents and restore the factory firmware. Replace `<PORT>` with the board's serial port.
+
+```bash
+python -m pip install esptool
+python -m esptool --chip esp32s3 --port <PORT> erase-flash
+python -m esptool --chip esp32s3 --port <PORT> write-flash 0x0 ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261218.bin
 ```
-
-The 2026-10-30 image has SHA-256:
-`9cde9793955cb26dcc1d92c83b3090afc5f15f75ee8dcd077e2d0ecd481cd5ac`.
-It was renamed to the standard publication filename without changing its contents.
-These images are separate factory deliveries, not example CI inputs or outputs.
-Source and build instructions are not included here. See [firmware documentation](../docs/firmware.md).

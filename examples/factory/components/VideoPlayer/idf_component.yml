@@ -1,0 +1,7 @@
+version: 0.1.0
+dependencies:
+  idf: ">=6.1,<6.2"
+  espressif/esp_extractor:
+    version: "1.0.7"
+  espressif/esp_audio_codec: "2.4.1"
+  espressif/esp_new_jpeg: "1.0.2"

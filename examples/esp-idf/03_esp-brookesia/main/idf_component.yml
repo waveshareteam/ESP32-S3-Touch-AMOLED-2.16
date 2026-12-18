@@ -2,3 +2,4 @@
 dependencies:
   waveshare/esp32_s3_touch_amoled_2_16:
     version: "^2.0.1"
+  espressif/esp_mmap_assets: "1.3.*"

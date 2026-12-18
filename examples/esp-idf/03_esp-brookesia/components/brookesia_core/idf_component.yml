@@ -33,7 +33,8 @@ dependencies:
     public: true
 
   espressif/esp_mmap_assets:
-    version: "1.3.*"
+    # Each application selects the reader for its own animation pack format.
+    version: ">=1.3,<3"
     public: true
 
   # This product demo disables CONFIG_ESP_BROOKESIA_ENABLE_AI_FRAMEWORK.
