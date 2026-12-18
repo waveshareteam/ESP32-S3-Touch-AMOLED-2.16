@@ -1,10 +1,27 @@
-# Immersive block example
+# Tilt-controlled shapes
 
-[简体中文](README_ZH.md) · [Home](../../../README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This first-party ESP-IDF project demonstrates an LVGL block interaction using
-QMI8658 motion input. It is discovered as `04_Immersive_block` and is built by
-the selected ESP-IDF matrix with `v5.5.5` and `v6.0.2`.
+## What It Does
 
-Use the repository-level [CI guide](../../../docs/ci.md) for dispatch and matrix
-selection. This page does not change board pins, dependencies, or factory firmware.
+Moves colored shapes on an LVGL screen using acceleration readings from the QMI8658.
+
+## Hardware Required
+
+- ESP32-S3-Touch-AMOLED-2.16 development board
+
+## How to Run
+
+Place the board face up on a level surface and keep it still during startup calibration.
+
+```bash
+idf.py set-target esp32s3 build flash monitor
+```
+
+## Expected Result
+
+After calibration, tilt the board to move the shapes. They stop at the screen edges or when they meet other shapes.
+
+## Troubleshooting
+
+If the shapes drift while the board is level, lay it flat and press **BOOT** to recalibrate.

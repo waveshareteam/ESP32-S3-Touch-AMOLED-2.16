@@ -1,0 +1,30 @@
+version: 0.7.0
+dependencies:
+  brookesia_core:
+    public: true
+
+  espressif/esp_xiaozhi:
+    version: "0.1.1"
+
+  espressif/mcp-c-sdk:
+    version: "2.0.1"
+
+  espressif/cjson:
+    version: "1.7.19~2"
+
+  espressif/esp_audio_codec:
+    version: "2.4.1"
+
+  espressif/esp_audio_effects:
+    version: "1.3.0~1"
+
+  espressif/esp-sr:
+    version: "2.4.7"
+
+  78/xiaozhi-fonts:
+    version: "1.6.0"
+
+  # The player and its mapped, appended pack must agree on the MMAP format.
+  espressif2022/esp_emote_gen_player: "0.0.2"
+  espressif2022/esp_emote_gfx: "3.0.5"
+  espressif/esp_mmap_assets: "2.0.1"
