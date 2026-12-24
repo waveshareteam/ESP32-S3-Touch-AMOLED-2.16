@@ -10,7 +10,7 @@
 #include <atomic>
 #include <cinttypes>
 
-#include "bsp/esp-bsp.h"
+#include "factory_io.h"
 #include "driver/i2c_master.h"
 #include "esp_brookesia.hpp"
 #include "esp_event.h"
@@ -621,7 +621,7 @@ private:
             return ESP_OK;
         }
 
-        const i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+        const i2c_master_bus_handle_t bus = factory_i2c_get_handle();
         if (bus == nullptr) {
             return ESP_ERR_INVALID_STATE;
         }

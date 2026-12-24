@@ -4,8 +4,8 @@
 
 #include "systems/phone/esp_brookesia_phone_app.hpp"
 #include "esp_dsp.h"
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "factory_io.h"
+#include "audio_session.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -47,16 +47,16 @@ namespace esp_brookesia::apps
         // complete frame, then select the two front microphones for the FFT.
         static constexpr uint16_t TDM_SLOT_COUNT = CODEC_VOICE_INPUT_CHANNELS;
         static constexpr uint16_t CAPTURE_TDM_SLOT_MASK =
-            BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK;
+            ES7210_TDM_ALL_SLOTS_MASK;
         static constexpr uint16_t CAPTURE_CHANNELS = TDM_SLOT_COUNT;
         static constexpr uint16_t MIC_COUNT = 2;
         static constexpr uint16_t MIC1_CHANNEL_INDEX = 0;
         static constexpr uint16_t MIC2_CHANNEL_INDEX = 2;
         static constexpr uint16_t MIC_GAIN_MASK =
-            BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK;
+            ES7210_PHYSICAL_FRONT_MIC_MASK;
         static constexpr uint16_t STRIPE_COUNT = 48;
-        static constexpr uint16_t CANVAS_WIDTH = BSP_LCD_H_RES;
-        static constexpr uint16_t CANVAS_HEIGHT = BSP_LCD_V_RES;
+        static constexpr uint16_t CANVAS_WIDTH = FACTORY_LCD_H_RES;
+        static constexpr uint16_t CANVAS_HEIGHT = FACTORY_LCD_V_RES;
 
         enum class Style : uint8_t {
             MicTest = 0,

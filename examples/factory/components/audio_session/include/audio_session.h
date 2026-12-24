@@ -12,7 +12,6 @@
 #include "esp_err.h"
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
-#include "bsp/esp-bsp.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,29 +27,22 @@ extern "C" {
 
 /* ES7210 serializes MIC1, MIC3(reference), MIC2, MIC4 in that order. TDM slot
  * masks and physical microphone masks are deliberately separate namespaces. */
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC1_MASK            (1U << 0)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC3_ECHO_MASK       (1U << 1)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC2_MASK            (1U << 2)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC4_MASK            (1U << 3)
-#define BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK            \
-    (BSP_EXTRA_ES7210_TDM_SLOT_MIC1_MASK |             \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC3_ECHO_MASK |        \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC2_MASK |             \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC4_MASK)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC1_MASK            (1U << 0)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC2_MASK            (1U << 1)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC3_MASK            (1U << 2)
-#define BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK       \
-    (BSP_EXTRA_ES7210_PHYSICAL_MIC1_MASK | BSP_EXTRA_ES7210_PHYSICAL_MIC2_MASK)
-#define BSP_EXTRA_ES7210_PHYSICAL_CONNECTED_MIC_MASK   \
-    (BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK | BSP_EXTRA_ES7210_PHYSICAL_MIC3_MASK)
-
-#ifndef BSP_LCD_BACKLIGHT_BRIGHTNESS_MAX
-#define BSP_LCD_BACKLIGHT_BRIGHTNESS_MAX    (95)
-#endif
-#ifndef BSP_LCD_BACKLIGHT_BRIGHTNESS_MIN
-#define BSP_LCD_BACKLIGHT_BRIGHTNESS_MIN    (0)
-#endif
+#define ES7210_TDM_SLOT_MIC1_MASK            (1U << 0)
+#define ES7210_TDM_SLOT_MIC3_ECHO_MASK       (1U << 1)
+#define ES7210_TDM_SLOT_MIC2_MASK            (1U << 2)
+#define ES7210_TDM_SLOT_MIC4_MASK            (1U << 3)
+#define ES7210_TDM_ALL_SLOTS_MASK            \
+    (ES7210_TDM_SLOT_MIC1_MASK |             \
+     ES7210_TDM_SLOT_MIC3_ECHO_MASK |        \
+     ES7210_TDM_SLOT_MIC2_MASK |             \
+     ES7210_TDM_SLOT_MIC4_MASK)
+#define ES7210_PHYSICAL_MIC1_MASK            (1U << 0)
+#define ES7210_PHYSICAL_MIC2_MASK            (1U << 1)
+#define ES7210_PHYSICAL_MIC3_MASK            (1U << 2)
+#define ES7210_PHYSICAL_FRONT_MIC_MASK       \
+    (ES7210_PHYSICAL_MIC1_MASK | ES7210_PHYSICAL_MIC2_MASK)
+#define ES7210_PHYSICAL_CONNECTED_MIC_MASK   \
+    (ES7210_PHYSICAL_FRONT_MIC_MASK | ES7210_PHYSICAL_MIC3_MASK)
 
 /**
  * @brief Exclusive users of the board's shared ES8311/ES7210 audio bus.
@@ -60,13 +52,13 @@ extern "C" {
  * successful acquire must have exactly one matching release.
  */
 typedef enum {
-    BSP_EXTRA_AUDIO_OWNER_NONE = 0,
-    BSP_EXTRA_AUDIO_OWNER_MUSIC,
-    BSP_EXTRA_AUDIO_OWNER_VIDEO,
-    BSP_EXTRA_AUDIO_OWNER_SPEC_ANALYZER,
-    BSP_EXTRA_AUDIO_OWNER_XIAOZHI,
-    BSP_EXTRA_AUDIO_OWNER_MAX,
-} bsp_extra_audio_owner_t;
+    AUDIO_OWNER_NONE = 0,
+    AUDIO_OWNER_MUSIC,
+    AUDIO_OWNER_VIDEO,
+    AUDIO_OWNER_SPEC_ANALYZER,
+    AUDIO_OWNER_XIAOZHI,
+    AUDIO_OWNER_MAX,
+} audio_owner_t;
 
 /**
  * @brief Wait up to 500 ms for the previous audio worker to finish closing.
@@ -74,7 +66,7 @@ typedef enum {
  * @return ESP_OK on success, ESP_ERR_INVALID_ARG for NONE/out-of-range owners,
  *         or ESP_ERR_INVALID_STATE when a session is already owned.
  */
-esp_err_t bsp_extra_audio_session_acquire(bsp_extra_audio_owner_t owner);
+esp_err_t audio_session_acquire(audio_owner_t owner);
 
 /**
  * @brief Release a previously acquired board audio session.
@@ -84,19 +76,19 @@ esp_err_t bsp_extra_audio_session_acquire(bsp_extra_audio_owner_t owner);
  * @return ESP_OK on success, ESP_ERR_INVALID_ARG for NONE/out-of-range owners,
  *         or ESP_ERR_INVALID_STATE when owner does not own the session.
  */
-esp_err_t bsp_extra_audio_session_release(bsp_extra_audio_owner_t owner);
+esp_err_t audio_session_release(audio_owner_t owner);
 
 /**
  * @brief Return the current audio owner using a cross-core-safe snapshot.
  */
-bsp_extra_audio_owner_t bsp_extra_audio_session_get_owner(void);
+audio_owner_t audio_session_get_owner(void);
 
 /**
  * @brief Return a stable diagnostic name for an owner value.
  *
  * Invalid values return "Invalid".
  */
-const char *bsp_extra_audio_owner_name(bsp_extra_audio_owner_t owner);
+const char *audio_owner_name(audio_owner_t owner);
 
 /**************************************************************************************************
  * BSP Extra interface
@@ -111,7 +103,7 @@ const char *bsp_extra_audio_owner_name(bsp_extra_audio_owner_t owner);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_mute_set(bool enable);
+esp_err_t session_codec_mute_set(bool enable);
 
 /**
  * @brief Player set volume.
@@ -123,7 +115,7 @@ esp_err_t bsp_extra_codec_mute_set(bool enable);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set);
+esp_err_t session_codec_volume_set(int volume, int *volume_set);
 
 /**
  * @brief Player get volume.
@@ -131,7 +123,7 @@ esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set);
  * @return
  *   - volume: volume get
  */
-int bsp_extra_codec_volume_get(void);
+int session_codec_volume_get(void);
 
 /**
  * @brief Stop I2S function.
@@ -140,7 +132,7 @@ int bsp_extra_codec_volume_get(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_dev_stop(void);
+esp_err_t session_codec_dev_stop(void);
 
 /**
  * @brief Resume I2S function.
@@ -149,7 +141,7 @@ esp_err_t bsp_extra_codec_dev_stop(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_dev_resume(void);
+esp_err_t session_codec_dev_resume(void);
 
 /**
  * @brief Set I2S format to codec.
@@ -162,7 +154,7 @@ esp_err_t bsp_extra_codec_dev_resume(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch);
+esp_err_t session_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch);
 
 /**
  * @brief Configure ES8311 STD playback and ES7210 four-slot TDM capture.
@@ -171,7 +163,7 @@ esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode
  * serialized slots returned by reads, while record_mic_gain_mask selects
  * physical ES7210 inputs for gain control. The two masks are not interchangeable.
  */
-esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
+esp_err_t session_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
                                        uint8_t record_channels,
                                        uint16_t record_tdm_slot_mask,
                                        uint16_t record_mic_gain_mask);
@@ -179,7 +171,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
 /**
  * @brief Return whether the active-high ES8311 PA GPIO is currently asserted.
  */
-bool bsp_extra_codec_pa_is_enabled(void);
+bool session_codec_pa_is_enabled(void);
 
 /**
  * @brief Read data from recoder.
@@ -195,7 +187,7 @@ bool bsp_extra_codec_pa_is_enabled(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms);
+esp_err_t session_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms);
 
 /**
  * @brief Write data to player.
@@ -211,7 +203,7 @@ esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read,
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms);
+esp_err_t session_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms);
 
 
 /**
@@ -221,7 +213,7 @@ esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_writ
  *      - ESP_OK: Success
  *      - Others: Fail
  */
-esp_err_t bsp_extra_codec_init(void);
+esp_err_t session_codec_init(void);
 
 #ifdef __cplusplus
 }

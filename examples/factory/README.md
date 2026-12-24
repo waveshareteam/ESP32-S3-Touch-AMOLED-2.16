@@ -28,10 +28,12 @@ Use the ESP32-S3-Touch-AMOLED-2.16 and a USB data cable. Built-in music plays wi
 
 ## How to Run
 
-Keep the shared [Brookesia core](../esp-idf/03_esp-brookesia/components/brookesia_core/) and [SPIFFS assets](spiffs/) in place, then run the command below in this directory with the ESP-IDF version on the [home page](../../README.md). CMake generates the board configuration, so set `ESP_BOARD_MANAGER_SKIP_GEN_CHECK=1` first if esp-bmgr-assist is installed.
+Keep the shared [Brookesia core](../esp-idf/03_esp-brookesia/components/brookesia_core/) and [SPIFFS assets](spiffs/) in place, then run the commands below in this directory with the ESP-IDF version on the [home page](../../README.md).
 
 ```bash
-idf.py set-target esp32s3 build flash monitor
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_16
+idf.py build flash monitor
 ```
 
 ## Expected Result

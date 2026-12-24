@@ -18,10 +18,9 @@
 #include "esp_board_manager_defs.h"
 #include "dev_audio_codec.h"
 
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "audio_session.h"
 
-static const char *TAG = "bsp_extra_board";
+static const char *TAG = "audio_session";
 
 static esp_codec_dev_handle_t play_dev_handle;
 static esp_codec_dev_handle_t record_dev_handle;
@@ -29,7 +28,7 @@ static esp_codec_dev_handle_t record_dev_handle;
 static bool _is_audio_init = false;
 static int _volume_intensity = CODEC_DEFAULT_VOLUME;
 static portMUX_TYPE _audio_session_mux = portMUX_INITIALIZER_UNLOCKED;
-static bsp_extra_audio_owner_t _audio_session_owner = BSP_EXTRA_AUDIO_OWNER_NONE;
+static audio_owner_t _audio_session_owner = AUDIO_OWNER_NONE;
 
 
 /**************************************************************************************************
@@ -45,40 +44,40 @@ static void update_result(esp_err_t *result, esp_err_t candidate)
     }
 }
 
-static bool is_valid_audio_owner(bsp_extra_audio_owner_t owner)
+static bool is_valid_audio_owner(audio_owner_t owner)
 {
-    return owner > BSP_EXTRA_AUDIO_OWNER_NONE && owner < BSP_EXTRA_AUDIO_OWNER_MAX;
+    return owner > AUDIO_OWNER_NONE && owner < AUDIO_OWNER_MAX;
 }
 
-const char *bsp_extra_audio_owner_name(bsp_extra_audio_owner_t owner)
+const char *audio_owner_name(audio_owner_t owner)
 {
     switch (owner) {
-    case BSP_EXTRA_AUDIO_OWNER_NONE:
+    case AUDIO_OWNER_NONE:
         return "None";
-    case BSP_EXTRA_AUDIO_OWNER_MUSIC:
+    case AUDIO_OWNER_MUSIC:
         return "MusicPlayer";
-    case BSP_EXTRA_AUDIO_OWNER_VIDEO:
+    case AUDIO_OWNER_VIDEO:
         return "VideoPlayer";
-    case BSP_EXTRA_AUDIO_OWNER_SPEC_ANALYZER:
+    case AUDIO_OWNER_SPEC_ANALYZER:
         return "SpecAnalyzer";
-    case BSP_EXTRA_AUDIO_OWNER_XIAOZHI:
+    case AUDIO_OWNER_XIAOZHI:
         return "Xiaozhi";
-    case BSP_EXTRA_AUDIO_OWNER_MAX:
+    case AUDIO_OWNER_MAX:
     default:
         return "Invalid";
     }
 }
 
-bsp_extra_audio_owner_t bsp_extra_audio_session_get_owner(void)
+audio_owner_t audio_session_get_owner(void)
 {
-    bsp_extra_audio_owner_t owner;
+    audio_owner_t owner;
     portENTER_CRITICAL(&_audio_session_mux);
     owner = _audio_session_owner;
     portEXIT_CRITICAL(&_audio_session_mux);
     return owner;
 }
 
-esp_err_t bsp_extra_audio_session_acquire(bsp_extra_audio_owner_t owner)
+esp_err_t audio_session_acquire(audio_owner_t owner)
 {
     if (!is_valid_audio_owner(owner)) {
         ESP_LOGE(TAG, "Invalid audio owner: %d", (int)owner);
@@ -88,59 +87,59 @@ esp_err_t bsp_extra_audio_session_acquire(bsp_extra_audio_owner_t owner)
     // A background worker can still be draining the last I2S transfer.
     // Never replace its token while it can still write or close the codec.
     const TickType_t start = xTaskGetTickCount();
-    bsp_extra_audio_owner_t current_owner;
+    audio_owner_t current_owner;
     for (;;) {
         portENTER_CRITICAL(&_audio_session_mux);
         current_owner = _audio_session_owner;
-        if (current_owner == BSP_EXTRA_AUDIO_OWNER_NONE) {
+        if (current_owner == AUDIO_OWNER_NONE) {
             _audio_session_owner = owner;
         }
         portEXIT_CRITICAL(&_audio_session_mux);
-        if (current_owner == BSP_EXTRA_AUDIO_OWNER_NONE || current_owner == owner ||
+        if (current_owner == AUDIO_OWNER_NONE || current_owner == owner ||
                 xTaskGetTickCount() - start >= pdMS_TO_TICKS(500)) {
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(10));
     }
 
-    if (current_owner != BSP_EXTRA_AUDIO_OWNER_NONE) {
+    if (current_owner != AUDIO_OWNER_NONE) {
         ESP_LOGW(TAG, "Audio session busy: requested=%s, current=%s",
-                 bsp_extra_audio_owner_name(owner),
-                 bsp_extra_audio_owner_name(current_owner));
+                 audio_owner_name(owner),
+                 audio_owner_name(current_owner));
         return ESP_ERR_INVALID_STATE;
     }
 
-    ESP_LOGI(TAG, "Audio session acquired by %s", bsp_extra_audio_owner_name(owner));
+    ESP_LOGI(TAG, "Audio session acquired by %s", audio_owner_name(owner));
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_audio_session_release(bsp_extra_audio_owner_t owner)
+esp_err_t audio_session_release(audio_owner_t owner)
 {
     if (!is_valid_audio_owner(owner)) {
         ESP_LOGE(TAG, "Invalid audio owner: %d", (int)owner);
         return ESP_ERR_INVALID_ARG;
     }
 
-    bsp_extra_audio_owner_t current_owner;
+    audio_owner_t current_owner;
     portENTER_CRITICAL(&_audio_session_mux);
     current_owner = _audio_session_owner;
     if (current_owner == owner) {
-        _audio_session_owner = BSP_EXTRA_AUDIO_OWNER_NONE;
+        _audio_session_owner = AUDIO_OWNER_NONE;
     }
     portEXIT_CRITICAL(&_audio_session_mux);
 
     if (current_owner != owner) {
         ESP_LOGE(TAG, "Audio session release rejected: requested=%s, current=%s",
-                 bsp_extra_audio_owner_name(owner),
-                 bsp_extra_audio_owner_name(current_owner));
+                 audio_owner_name(owner),
+                 audio_owner_name(current_owner));
         return ESP_ERR_INVALID_STATE;
     }
 
-    ESP_LOGI(TAG, "Audio session released by %s", bsp_extra_audio_owner_name(owner));
+    ESP_LOGI(TAG, "Audio session released by %s", audio_owner_name(owner));
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms)
+esp_err_t session_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms)
 {
     /* esp_codec_dev has no caller timeout parameter; its I2S data
      * interface uses a fixed 1000 ms read wait. */
@@ -157,7 +156,7 @@ esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read,
     return ret;
 }
 
-esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms)
+esp_err_t session_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms)
 {
     /* esp_codec_dev has no caller timeout parameter; its I2S data
      * interface uses a fixed 1000 ms write wait. */
@@ -174,11 +173,11 @@ esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_writ
     return ret;
 }
 
-esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch)
+esp_err_t session_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch)
 {
     ESP_RETURN_ON_FALSE(play_dev_handle && record_dev_handle, ESP_ERR_INVALID_STATE,
                         TAG, "Codec is not initialized");
-    ESP_RETURN_ON_ERROR(bsp_extra_codec_dev_stop(), TAG, "Close codec devices failed");
+    ESP_RETURN_ON_ERROR(session_codec_dev_stop(), TAG, "Close codec devices failed");
 
     esp_codec_dev_sample_info_t output_fs = {
         .sample_rate = rate,
@@ -194,7 +193,7 @@ esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode
         ret = esp_codec_dev_set_out_vol(play_dev_handle, _volume_intensity);
     }
     if (ret != ESP_CODEC_DEV_OK) {
-        (void)bsp_extra_codec_dev_stop();
+        (void)session_codec_dev_stop();
         return ESP_FAIL;
     }
 
@@ -203,7 +202,7 @@ esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
+esp_err_t session_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
                                        uint8_t record_channels,
                                        uint16_t record_tdm_slot_mask,
                                        uint16_t record_mic_gain_mask)
@@ -216,7 +215,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
                         record_mic_gain_mask != 0 &&
                         (record_mic_gain_mask >> 4) == 0,
                         ESP_ERR_INVALID_ARG, TAG, "Invalid record channel selection");
-    ESP_RETURN_ON_ERROR(bsp_extra_codec_dev_stop(), TAG, "Close codec devices failed");
+    ESP_RETURN_ON_ERROR(session_codec_dev_stop(), TAG, "Close codec devices failed");
 
     esp_codec_dev_sample_info_t output_fs = {
         .sample_rate = rate,
@@ -238,7 +237,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
         ret = esp_codec_dev_set_out_vol(play_dev_handle, _volume_intensity);
     }
     if (ret != ESP_CODEC_DEV_OK) {
-        (void)bsp_extra_codec_dev_stop();
+        (void)session_codec_dev_stop();
         return ESP_FAIL;
     }
 
@@ -250,7 +249,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
               );
     }
     if (ret != ESP_CODEC_DEV_OK) {
-        (void)bsp_extra_codec_dev_stop();
+        (void)session_codec_dev_stop();
         return ESP_FAIL;
     }
 
@@ -261,7 +260,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
     return ESP_OK;
 }
 
-bool bsp_extra_codec_pa_is_enabled(void)
+bool session_codec_pa_is_enabled(void)
 {
     /* The Board Manager owns the PA GPIO, so its latch is intentionally not
      * read through a second GPIO driver registration. An opened output codec
@@ -269,7 +268,7 @@ bool bsp_extra_codec_pa_is_enabled(void)
     return play_dev_handle != NULL;
 }
 
-esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set)
+esp_err_t session_codec_volume_set(int volume, int *volume_set)
 {
     ESP_RETURN_ON_FALSE(play_dev_handle, ESP_ERR_INVALID_STATE, TAG, "Player is not initialized");
     ESP_RETURN_ON_ERROR(esp_codec_dev_set_out_vol(play_dev_handle, volume), TAG, "Set Codec volume failed");
@@ -284,18 +283,18 @@ esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set)
     return ESP_OK;
 }
 
-int bsp_extra_codec_volume_get(void)
+int session_codec_volume_get(void)
 {
     return _volume_intensity;
 }
 
-esp_err_t bsp_extra_codec_mute_set(bool enable)
+esp_err_t session_codec_mute_set(bool enable)
 {
     ESP_RETURN_ON_FALSE(play_dev_handle, ESP_ERR_INVALID_STATE, TAG, "Player is not initialized");
     return esp_codec_dev_set_out_mute(play_dev_handle, enable);
 }
 
-esp_err_t bsp_extra_codec_dev_stop(void)
+esp_err_t session_codec_dev_stop(void)
 {
     esp_err_t ret = ESP_OK;
 
@@ -315,12 +314,12 @@ esp_err_t bsp_extra_codec_dev_stop(void)
     return ret;
 }
 
-esp_err_t bsp_extra_codec_dev_resume(void)
+esp_err_t session_codec_dev_resume(void)
 {
-    return bsp_extra_codec_set_fs(CODEC_DEFAULT_SAMPLE_RATE, CODEC_DEFAULT_BIT_WIDTH, CODEC_DEFAULT_CHANNEL);
+    return session_codec_set_fs(CODEC_DEFAULT_SAMPLE_RATE, CODEC_DEFAULT_BIT_WIDTH, CODEC_DEFAULT_CHANNEL);
 }
 
-esp_err_t bsp_extra_codec_init(void)
+esp_err_t session_codec_init(void)
 {
     if (_is_audio_init) {
         return ESP_OK;
@@ -339,7 +338,7 @@ esp_err_t bsp_extra_codec_init(void)
     ESP_RETURN_ON_FALSE(play_dev_handle && record_dev_handle, ESP_ERR_INVALID_STATE,
                         TAG, "Board Manager codec handles unavailable");
 
-    esp_err_t ret = bsp_extra_codec_set_fs(
+    esp_err_t ret = session_codec_set_fs(
         CODEC_DEFAULT_SAMPLE_RATE,
         CODEC_DEFAULT_BIT_WIDTH,
         CODEC_DEFAULT_CHANNEL

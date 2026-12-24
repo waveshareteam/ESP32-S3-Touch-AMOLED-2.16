@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include "bsp_board_extra.h"
+#include "audio_session.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -52,8 +52,8 @@ typedef struct {
 static void release_output(stream_t *stream)
 {
     if (stream->owns_codec) {
-        bsp_extra_codec_dev_stop();
-        bsp_extra_audio_session_release(BSP_EXTRA_AUDIO_OWNER_MUSIC);
+        session_codec_dev_stop();
+        audio_session_release(AUDIO_OWNER_MUSIC);
         stream->owns_codec = false;
     }
     atomic_store(&peak_level, 0);
@@ -75,10 +75,10 @@ static bool can_play(stream_t *stream)
 static esp_err_t output_pcm(stream_t *stream, const esp_audio_simple_dec_info_t *info, size_t bytes)
 {
     if (!stream->owns_codec) {
-        ESP_RETURN_ON_ERROR(bsp_extra_audio_session_acquire(BSP_EXTRA_AUDIO_OWNER_MUSIC),
+        ESP_RETURN_ON_ERROR(audio_session_acquire(AUDIO_OWNER_MUSIC),
                             TAG, "Output busy");
         stream->owns_codec = true;
-        ESP_RETURN_ON_ERROR(bsp_extra_codec_set_fs(info->sample_rate, 16, I2S_SLOT_MODE_STEREO),
+        ESP_RETURN_ON_ERROR(session_codec_set_fs(info->sample_rate, 16, I2S_SLOT_MODE_STEREO),
                             TAG, "Output format unavailable");
     }
 
@@ -96,7 +96,7 @@ static esp_err_t output_pcm(stream_t *stream, const esp_audio_simple_dec_info_t 
     }
     const size_t size = frames * 2 * sizeof(int16_t);
     size_t written = 0;
-    esp_err_t ret = bsp_extra_i2s_write(pcm, size, &written, 1000);
+    esp_err_t ret = session_i2s_write(pcm, size, &written, 1000);
     if (ret != ESP_OK || written != size) {
         return ESP_FAIL;
     }

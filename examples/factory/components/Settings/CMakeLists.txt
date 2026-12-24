@@ -6,7 +6,7 @@ file(GLOB_RECURSE PROJ_SRCS_CPP ${PROJ_SRC}/*.cpp)
 idf_component_register(
     SRCS  ${PROJ_SRCS_C} ${PROJ_SRCS_CPP}
     INCLUDE_DIRS ${PROJ_SRC}
-    REQUIRES brookesia_core esp32_s3_touch_amoled_2_16 driver esp_wifi lwip bsp_extra app_fonts
+    REQUIRES brookesia_core factory_io driver esp_wifi lwip audio_session app_fonts
              system_status storage_service usb_storage chat_history esp_system esp_hw_support heap esp_timer
     PRIV_REQUIRES espressif__esp_lvgl_adapter esp_app_format spi_flash esp_psram
 )

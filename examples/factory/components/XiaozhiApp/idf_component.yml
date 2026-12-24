@@ -1,7 +1,5 @@
 version: 0.7.0
 dependencies:
-  brookesia_core:
-    public: true
 
   espressif/esp_xiaozhi:
     version: "0.1.1"

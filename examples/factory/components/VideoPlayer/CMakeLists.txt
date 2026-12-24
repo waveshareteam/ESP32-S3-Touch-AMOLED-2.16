@@ -10,7 +10,8 @@ idf_component_register(
         esp_extractor
         esp_audio_codec
         brookesia_core
-        bsp_extra
+        factory_io
+        audio_session
         esp_new_jpeg
         storage_service
 )
