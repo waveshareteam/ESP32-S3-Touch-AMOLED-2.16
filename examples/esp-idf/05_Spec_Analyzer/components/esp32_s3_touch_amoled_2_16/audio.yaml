@@ -1,0 +1,31 @@
+# Keep the analyzer's I2S1 stereo capture separate from the factory TDM profile.
+peripherals:
+  - name: i2s_audio_out
+    config: &audio
+      port: 1
+      # Initial bus clock. Opening the codecs switches to 16 kHz stereo.
+      sample_rate_hz: 22050
+      slot_mode: I2S_SLOT_MODE_MONO
+  - name: i2s_audio_in
+    config: *audio
+  - name: gpio_pa_control
+    config:
+      pull_up: false
+      default_level: 0
+devices:
+  - name: audio_dac
+    depends_on: []
+    peripherals:
+      - name: gpio_pa_control
+        gain: 0
+      - name: i2c_master
+        frequency: 100000
+  - name: audio_adc
+    depends_on: []
+    config:
+      sys_cfg:
+        no_mclk: false
+      adc_channel_labels: ['FL', 'FR', 'NA', 'NA']
+    peripherals:
+      - name: i2c_master
+        frequency: 100000

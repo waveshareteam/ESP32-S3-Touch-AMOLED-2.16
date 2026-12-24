@@ -1,0 +1,4 @@
+version: "1.0"
+apply:
+  - ../../../common/i2c.yaml
+  - sdkconfig.defaults.board

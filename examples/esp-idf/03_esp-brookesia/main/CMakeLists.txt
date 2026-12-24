@@ -1,6 +1,6 @@
 idf_component_register(
-    SRCS "main.cpp"
-    INCLUDE_DIRS ".")
+    SRCS "../../common/example_display.c" "main.cpp"
+    INCLUDE_DIRS "../../common" ".")
 
 target_compile_options(${COMPONENT_LIB} PUBLIC -Wno-missing-field-initializers)
 

@@ -8,8 +8,9 @@
 #include "esp_log.h"
 #include "esp_err.h"
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "example_display.h"
+#include "esp_board_manager.h"
+#include "esp_board_manager_defs.h"
 #include "driver/gpio.h"
 
 /*
@@ -59,8 +60,8 @@ static float accel_bias_x = 0.0f;
 static float accel_bias_y = 0.0f;
 static bool calibration_done = false;
 static volatile bool recalibration_requested = false;
-static int display_width = BSP_LCD_H_RES;
-static int display_height = BSP_LCD_V_RES;
+static int display_width;
+static int display_height;
 static Shape shapes[MAX_SHAPES];
 static int shape_count = 0;
 
@@ -356,14 +357,14 @@ static void shapes_update_task(void *arg) {
     qmi8658_dev_t *dev = (qmi8658_dev_t *)arg;
     qmi8658_data_t data;
     if (display_width <= 0 || display_height <= 0) {
-        display_width = BSP_LCD_H_RES;
-        display_height = BSP_LCD_V_RES;
+        display_width = lv_display_get_horizontal_resolution(NULL);
+        display_height = lv_display_get_vertical_resolution(NULL);
     }
 
     while (shape_count == 0) {
-        if (bsp_display_lock(DISPLAY_LOCK_TIMEOUT_MS) == ESP_OK) {
+        if (esp_lv_adapter_lock(DISPLAY_LOCK_TIMEOUT_MS) == ESP_OK) {
             generate_random_shapes();
-            bsp_display_unlock();
+            esp_lv_adapter_unlock();
         } else {
             ESP_LOGW(TAG, "Waiting for display lock before initial shape generation");
         }
@@ -401,7 +402,7 @@ static void shapes_update_task(void *arg) {
                     continue;
                 }
                 
-                if (bsp_display_lock(DISPLAY_LOCK_TIMEOUT_MS) != ESP_OK) {
+                if (esp_lv_adapter_lock(DISPLAY_LOCK_TIMEOUT_MS) != ESP_OK) {
                     ESP_LOGW(TAG, "Skipping shape update because display lock timed out");
                     vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
                     continue;
@@ -440,7 +441,7 @@ static void shapes_update_task(void *arg) {
                     }
                 }
                 
-                bsp_display_unlock();
+                esp_lv_adapter_unlock();
             }
         }
         vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
@@ -475,24 +476,23 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
-    if (bsp_display_start() == NULL) {
+    if (example_display_start() != ESP_OK) {
         ESP_LOGE(TAG, "Failed to start display");
         return;
     }
-    bsp_display_backlight_on();
-    display_width = BSP_LCD_H_RES;
-    display_height = BSP_LCD_V_RES;
+    display_width = lv_display_get_horizontal_resolution(NULL);
+    display_height = lv_display_get_vertical_resolution(NULL);
 
-    if (bsp_display_lock(DISPLAY_LOCK_TIMEOUT_MS) == ESP_OK) {
+    if (esp_lv_adapter_lock(DISPLAY_LOCK_TIMEOUT_MS) == ESP_OK) {
         lv_obj_t *calib_label = lv_label_create(lv_screen_active());
         lv_label_set_text(calib_label, "Press BOOT to recalibrate");
         lv_obj_align(calib_label, LV_ALIGN_BOTTOM_MID, 0, -10);
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
     } else {
         ESP_LOGW(TAG, "Unable to create calibration label because display lock timed out");
     }
 
-    bus_handle = bsp_i2c_get_handle();
+    ESP_ERROR_CHECK(esp_board_manager_get_periph_handle(ESP_BOARD_PERIPH_NAME_I2C_MASTER, (void **)&bus_handle));
     qmi8658_dev_t *dev = malloc(sizeof(qmi8658_dev_t));
     ESP_ERROR_CHECK(qmi8658_init(dev, bus_handle, QMI8658_ADDRESS_HIGH));
 

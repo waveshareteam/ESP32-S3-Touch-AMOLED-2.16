@@ -1,0 +1,7 @@
+# The standalone examples used a zero-initialized IDF master bus.
+peripherals:
+  - name: i2c_master
+    config:
+      enable_internal_pullup: false
+      glitch_count: 0
+      intr_priority: 0

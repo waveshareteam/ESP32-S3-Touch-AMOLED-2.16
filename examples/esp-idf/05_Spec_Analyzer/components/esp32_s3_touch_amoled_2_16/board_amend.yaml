@@ -1,0 +1,7 @@
+version: "1.0"
+apply:
+  - ../../../common/i2c.yaml
+  - ../../../common/display.yaml
+  - ../../../common/sdkconfig.defaults.board
+  - audio.yaml
+  - sdkconfig.defaults.board
