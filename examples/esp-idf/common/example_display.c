@@ -1,6 +1,8 @@
 #include "example_display.h"
 #include "dev_display_lcd.h"
 #include "dev_lcd_touch.h"
+#include "esp_board_device.h"
+#include "esp_board_entry.h"
 #include "esp_board_manager.h"
 #include "esp_board_manager_defs.h"
 #include "esp_check.h"
@@ -26,9 +28,17 @@ esp_err_t example_display_start(void)
     const char *lcd_name = ESP_BOARD_DEVICE_NAME_DISPLAY_LCD;
     dev_display_lcd_handles_t *lcd = NULL;
     dev_display_lcd_config_t *config = NULL;
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config(lcd_name, (void **)&config), TAG, "LCD config");
+
+    // The board's SPI factory already resets, initializes and enables the CO5300.
+    // The generic LCD post-init would replay the delays and clear MADCTL 0xA0.
+    const esp_board_entry_desc_t *spi = esp_board_entry_find_subtype_desc(
+        ESP_BOARD_DEVICE_TYPE_DISPLAY_LCD, config->sub_type);
+    ESP_RETURN_ON_FALSE(spi && spi->init_func && spi->deinit_func, ESP_ERR_NOT_FOUND, TAG, "LCD driver");
+    ESP_RETURN_ON_ERROR(esp_board_device_set_ops(lcd_name, spi->init_func, spi->deinit_func), TAG, "LCD ops");
     ESP_RETURN_ON_ERROR(esp_board_manager_init_device_by_name(lcd_name), TAG, "LCD");
     ESP_RETURN_ON_ERROR(esp_board_manager_get_device_handle(lcd_name, (void **)&lcd), TAG, "LCD handles");
-    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config(lcd_name, (void **)&config), TAG, "LCD config");
+
     const esp_lv_adapter_display_config_t display = {
         .panel = lcd->panel_handle,
         .panel_io = lcd->io_handle,
