@@ -16,7 +16,7 @@
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "nvs.h"
-#include "bsp/esp-bsp.h"
+#include "factory_io.h"
 #include "driver/i2c_master.h"
 #include "motion_gfx.hpp"
 #include "Motion.hpp"
@@ -166,7 +166,7 @@ bool Motion::init(void)
     if (_imu_ready) {
         return true;
     }
-    const i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    const i2c_master_bus_handle_t bus = factory_i2c_get_handle();
     ESP_UTILS_CHECK_NULL_RETURN(bus, false, "Get board I2C bus failed");
     esp_err_t result = qmi8658_init(&_imu, bus, QMI8658_ADDRESS_HIGH);
     if (result == ESP_OK) {

@@ -171,9 +171,9 @@ namespace esp_brookesia::apps
             }
         };
         char text[32];
-        snprintf(text, sizeof(text), "%d%% volume", bsp_extra_codec_volume_get());
+        snprintf(text, sizeof(text), "%d%% volume", session_codec_volume_get());
         update(sound_value, text);
-        snprintf(text, sizeof(text), "%d%% brightness", bsp_display_brightness_get());
+        snprintf(text, sizeof(text), "%d%% brightness", factory_display_brightness_get());
         update(display_value, text);
 
         brookesia::system_status::Snapshot status = {};

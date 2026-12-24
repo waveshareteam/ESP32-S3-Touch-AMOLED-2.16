@@ -6,15 +6,15 @@
 
 #include <stdio.h>
 
-#include "bsp/esp-bsp.h"
+#include "factory_io.h"
 #include "cbin_font.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "app_fonts.h"
 
 static const char *TAG = "app_fonts";
-static const char FONT_20_PATH[] = BSP_SPIFFS_MOUNT_POINT "/fonts/font20.bin";
-static const char FONT_30_PATH[] = BSP_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
+static const char FONT_20_PATH[] = FACTORY_SPIFFS_MOUNT_POINT "/fonts/font20.bin";
+static const char FONT_30_PATH[] = FACTORY_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
 static const size_t MAX_FONT_SIZE = 3 * 1024 * 1024;
 
 typedef struct {

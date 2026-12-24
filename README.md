@@ -48,6 +48,8 @@ To restore the factory demo, download a file containing `FactoryOnly` from [`fir
 
 ### ESP-IDF
 
+Keep the full `examples` directory. The examples and factory project use `waveshare/waveshare_boards` 0.3.9. Run `idf.py bmgr -b esp32_s3_touch_amoled_2_16` in the project directory as described in its README.
+
 | Example | Main feature |
 | --- | --- |
 | [01_AXP2101](examples/esp-idf/01_AXP2101/) | Monitor AXP2101 power rails and charging over the serial port |
@@ -68,7 +70,7 @@ To restore the factory demo, download a file containing `FactoryOnly` from [`fir
 | [06_ES7210](examples/arduino/examples/06_ES7210/) | Detect voice activity with the ES7210 |
 | [07_ES8311](examples/arduino/examples/07_ES8311/) | Play a PCM clip and monitor I²S audio on the speaker |
 
-The sketches share the bundled [Arduino libraries](examples/arduino/libraries/).
+The sketches use the bundled [Arduino libraries](examples/arduino/libraries/) and [board pin map](examples/arduino/libraries/board_config/pin_config.h) directly. No `bmgr` step is required.
 
 ### Factory firmware
 

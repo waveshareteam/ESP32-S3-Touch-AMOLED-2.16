@@ -18,13 +18,13 @@
 #define ESP_UTILS_LOG_TAG "BS:MusicPlayer"
 #include "esp_lib_utils.h"
 #include "app_fonts.h"
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "factory_io.h"
+#include "audio_session.h"
 #include "music_audio.h"
 #include "MusicPlayer.hpp"
 
 #define APP_NAME "Music"
-#define FLASH_MUSIC_DIR BSP_SPIFFS_MOUNT_POINT "/music"
+#define FLASH_MUSIC_DIR FACTORY_SPIFFS_MOUNT_POINT "/music"
 
 LV_IMG_DECLARE(img_app_musicplayer);
 
@@ -131,7 +131,7 @@ bool MusicPlayer::run(void)
 
     _view.create(screen, [this](NowPlayingView::Action action) {
         onAction(action);
-    }, bsp_extra_codec_volume_get());
+    }, session_codec_volume_get());
     updateModeIcon();
 
     _index = -1;
@@ -321,8 +321,8 @@ void MusicPlayer::onAction(NowPlayingView::Action action)
         updateModeIcon();
         break;
     case NowPlayingView::Action::VOLUME:
-        bsp_extra_codec_volume_set(_view.volume(), nullptr);
-        _view.setVolume(bsp_extra_codec_volume_get());
+        session_codec_volume_set(_view.volume(), nullptr);
+        _view.setVolume(session_codec_volume_get());
         break;
     case NowPlayingView::Action::LIST:
         openList();
@@ -518,7 +518,7 @@ bool MusicPlayer::resume(void)
         _started = false;
     }
     _view.setPlaying(music_audio_is_playing());
-    _view.setVolume(bsp_extra_codec_volume_get());
+    _view.setVolume(session_codec_volume_get());
     updateText(true);
     return true;
 }

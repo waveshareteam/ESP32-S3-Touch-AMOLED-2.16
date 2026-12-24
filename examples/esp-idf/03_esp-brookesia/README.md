@@ -13,7 +13,9 @@ Starts the ESP-Brookesia phone interface and loads the registered Squareline app
 ## How to Run
 
 ```bash
-idf.py set-target esp32s3 build flash monitor
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_16
+idf.py build flash monitor
 ```
 
 ## Expected Result

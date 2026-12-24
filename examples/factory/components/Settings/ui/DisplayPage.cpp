@@ -62,7 +62,7 @@ namespace esp_brookesia::apps
         lv_obj_set_style_text_color(title, lv_color_hex(settings_ui::COLOR_PRIMARY_TEXT), LV_PART_MAIN);
         lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
 
-        int32_t value = bsp_display_brightness_get();
+        int32_t value = factory_display_brightness_get();
         if (value < 20) {
             value = 20;
         } else if (value > 100) {
@@ -104,7 +104,7 @@ namespace esp_brookesia::apps
         if (instance->label != nullptr) {
             lv_label_set_text_fmt(instance->label, "%ld%%", static_cast<long>(value));
         }
-        bsp_display_brightness_set(value);
+        factory_display_brightness_set(value);
     }
 
     bool DisplayPage::back()

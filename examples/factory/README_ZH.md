@@ -28,10 +28,12 @@
 
 ## 怎么运行
 
-保留仓库中的 [Brookesia 核心](../esp-idf/03_esp-brookesia/components/brookesia_core/) 和 [SPIFFS 素材](spiffs/)，在[首页](../../README_ZH.md)指定的 ESP-IDF 环境中进入本目录构建。工程通过 CMake 生成板级配置，已安装 esp-bmgr-assist 时请先设置环境变量 `ESP_BOARD_MANAGER_SKIP_GEN_CHECK=1`。
+保留仓库中的 [Brookesia 核心](../esp-idf/03_esp-brookesia/components/brookesia_core/) 和 [SPIFFS 素材](spiffs/)，在[首页](../../README_ZH.md)指定的 ESP-IDF 环境中进入本目录构建。
 
 ```bash
-idf.py set-target esp32s3 build flash monitor
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_16
+idf.py build flash monitor
 ```
 
 ## 预期现象

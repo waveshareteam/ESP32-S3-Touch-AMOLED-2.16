@@ -11,8 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "factory_io.h"
+#include "audio_session.h"
 #include "decoder/impl/esp_opus_dec.h"
 #include "esp_heap_caps.h"
 #include "third_party/xiaozhi_esp32/ogg_demuxer.h"
@@ -33,7 +33,7 @@ constexpr size_t PCM_MONO_BUFFER_SIZE =
     SAMPLE_RATE * FRAME_DURATION_MS / 1000 * sizeof(int16_t);
 constexpr size_t PCM_STEREO_BUFFER_SIZE = PCM_MONO_BUFFER_SIZE * 2;
 constexpr size_t MAX_OGG_FILE_SIZE = 64 * 1024;
-constexpr char PROMPT_DIRECTORY[] = BSP_SPIFFS_MOUNT_POINT "/xiaozhi";
+constexpr char PROMPT_DIRECTORY[] = FACTORY_SPIFFS_MOUNT_POINT "/xiaozhi";
 
 } // namespace
 
@@ -206,7 +206,7 @@ bool XiaozhiActivationPrompt::shouldContinue() const
 bool XiaozhiActivationPrompt::releaseAudioSession()
 {
     if (_codec_claimed.load()) {
-        const esp_err_t stop_result = bsp_extra_codec_dev_stop();
+        const esp_err_t stop_result = session_codec_dev_stop();
         if (stop_result != ESP_OK) {
             ESP_UTILS_LOGE("Prompt codec shutdown failed: %s", esp_err_to_name(stop_result));
             return false;
@@ -215,7 +215,7 @@ bool XiaozhiActivationPrompt::releaseAudioSession()
     }
     if (_audio_session_acquired.load()) {
         const esp_err_t release_result =
-            bsp_extra_audio_session_release(BSP_EXTRA_AUDIO_OWNER_XIAOZHI);
+            audio_session_release(AUDIO_OWNER_XIAOZHI);
         if (release_result != ESP_OK) {
             ESP_UTILS_LOGE("Prompt audio-session release failed: %s",
                            esp_err_to_name(release_result));
@@ -347,11 +347,11 @@ void XiaozhiActivationPrompt::run()
         goto cleanup;
     }
 
-    codec_result = bsp_extra_audio_session_acquire(BSP_EXTRA_AUDIO_OWNER_XIAOZHI);
+    codec_result = audio_session_acquire(AUDIO_OWNER_XIAOZHI);
     if (codec_result != ESP_OK) {
         ESP_UTILS_LOGW(
             "Activation prompt audio is busy (%s)",
-            bsp_extra_audio_owner_name(bsp_extra_audio_session_get_owner())
+            audio_owner_name(audio_session_get_owner())
         );
         goto cleanup;
     }
@@ -360,7 +360,7 @@ void XiaozhiActivationPrompt::run()
         goto cleanup;
     }
 
-    codec_result = bsp_extra_codec_init();
+    codec_result = session_codec_init();
     if (codec_result != ESP_OK) {
         ESP_UTILS_LOGE("Initialize activation prompt codec failed: %s",
                        esp_err_to_name(codec_result));
@@ -371,11 +371,11 @@ void XiaozhiActivationPrompt::run()
         goto cleanup;
     }
 
-    codec_result = bsp_extra_codec_set_fs(
+    codec_result = session_codec_set_fs(
                        SAMPLE_RATE, 16, I2S_SLOT_MODE_STEREO
                    );
     if (codec_result == ESP_OK && shouldContinue()) {
-        bsp_extra_codec_mute_set(false);
+        session_codec_mute_set(false);
     }
     if (!shouldContinue()) {
         goto cleanup;
@@ -431,7 +431,7 @@ void XiaozhiActivationPrompt::run()
 
                     size_t bytes_written = 0;
                     size_t stereo_size = sample_count * 2 * sizeof(int16_t);
-                    if (bsp_extra_i2s_write(
+                    if (session_i2s_write(
                             stereo_pcm,
                             stereo_size,
                             &bytes_written,
@@ -480,7 +480,7 @@ cleanup:
     free(mono_pcm);
 
     if (_codec_claimed.load() && codec_result == ESP_OK) {
-        bsp_extra_codec_mute_set(true);
+        session_codec_mute_set(true);
     }
     if (!releaseAudioSession()) {
         ESP_UTILS_LOGE("Activation prompt retained the audio session after cleanup failure");

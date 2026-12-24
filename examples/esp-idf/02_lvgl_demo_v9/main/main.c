@@ -7,20 +7,19 @@
 #include "esp_check.h"
 #include "esp_memory_utils.h"
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "example_display.h"
 #include "lv_demos.h"
 
 void app_main(void)
 {
 
-    bsp_display_start();
+    ESP_ERROR_CHECK(example_display_start());
 
-    bsp_display_lock(-1);
+    ESP_ERROR_CHECK(esp_lv_adapter_lock(-1));
 
     // lv_demo_music();
     lv_demo_benchmark();
     // lv_demo_widgets();
 
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
 }

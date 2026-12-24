@@ -4,6 +4,9 @@
   "product_url": "https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm",
   "tier": 0,
   "target": "esp32s3",
+  "board_manager": {
+    "board": "esp32_s3_touch_amoled_2_16"
+  },
   "esp_idf": {
     "versions": ["v6.1.1"]
   },
@@ -16,6 +19,7 @@
   },
   "overrides": {
     "ci_routing": {
+      "esp_idf_shared_patterns": ["examples/esp-idf/common/**"],
       "global_build_patterns": [
         "examples/esp-idf/03_esp-brookesia/components/brookesia_core/**"
       ]

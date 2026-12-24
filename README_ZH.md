@@ -48,6 +48,8 @@ ESP32-S3-Touch-AMOLED-2.16 集成了方形触摸屏、六轴运动传感器、�
 
 ### ESP-IDF
 
+请保留整个 `examples` 目录。示例和出厂工程均使用 `waveshare/waveshare_boards` 0.3.9，在工程目录按说明运行 `idf.py bmgr -b esp32_s3_touch_amoled_2_16` 选板。
+
 | 示例 | 主要功能 |
 | --- | --- |
 | [01_AXP2101](examples/esp-idf/01_AXP2101/README_ZH.md) | 通过串口查看 AXP2101 电源轨和充电状态 |
@@ -68,7 +70,7 @@ ESP32-S3-Touch-AMOLED-2.16 集成了方形触摸屏、六轴运动传感器、�
 | [06_ES7210](examples/arduino/examples/06_ES7210/README_ZH.md) | 通过 ES7210 检测人声活动 |
 | [07_ES8311](examples/arduino/examples/07_ES8311/README_ZH.md) | 播放内置 PCM 片段并将 I²S 输入送至扬声器 |
 
-草图共用仓库中的 [Arduino 库](examples/arduino/libraries/)。
+草图共用仓库中的 [Arduino 库](examples/arduino/libraries/)，直接读取[板卡引脚映射](examples/arduino/libraries/board_config/pin_config.h)，无需运行 `bmgr`。
 
 ### 出厂固件
 

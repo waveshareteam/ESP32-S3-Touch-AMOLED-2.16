@@ -14,7 +14,7 @@
 #include "esp_private/usb_phy.h"
 #include "esp_system.h"
 #include "hal/usb_serial_jtag_hal.h"
-#include "bsp/esp-bsp.h"
+#include "factory_io.h"
 #include "dev_fs_fat.h"
 #include "lvgl.h"
 #include "storage_service.h"
@@ -47,7 +47,7 @@ static esp_err_t start_card(void)
     dev_fs_fat_config_t *config = NULL;
     ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config(ESP_BOARD_DEVICE_NAME_FS_SDCARD,
                         (void **)&config), TAG, "Missing microSD configuration");
-    ESP_RETURN_ON_FALSE(config && !bsp_sdcard, ESP_ERR_INVALID_STATE, TAG, "Card already mounted");
+    ESP_RETURN_ON_FALSE(config && !factory_sdcard, ESP_ERR_INVALID_STATE, TAG, "Card already mounted");
     const dev_fs_fat_sdmmc_sub_config_t *sd = &config->sub_cfg.sdmmc;
     ESP_RETURN_ON_FALSE(sd->bus_width == 1, ESP_ERR_NOT_SUPPORTED, TAG, "Expected 1-bit SDMMC");
 
@@ -117,7 +117,7 @@ static esp_err_t show_screen(void)
 
     lv_refr_now(NULL);
     esp_lv_adapter_unlock();
-    return bsp_display_brightness_set(45);
+    return factory_display_brightness_set(45);
 }
 
 static void update_screen(const char *status, const char *hint)

@@ -6,11 +6,11 @@ The [launcher](../main/main.cpp) registers the apps in display order. The [squar
 
 ## Board and display
 
-The [board integration](esp32_s3_touch_amoled_2_16/) generates ESP Board Manager tables from the managed Waveshare board definition. The local YAML files enable four-slot ES7210 input, defer card mounting and limit the QSPI transfer size. LVGL uses two four-line internal DMA buffers and an internal task stack so callbacks can write to flash.
+ESP Board Manager applies the [factory settings](esp32_s3_touch_amoled_2_16/) to the Waveshare board definition. [Factory I/O](factory_io/) uses the resulting device handles for the display, touch and storage. The local YAML files enable four-slot ES7210 input, defer card mounting and limit the QSPI transfer size. LVGL uses two four-line internal DMA buffers and an internal task stack so callbacks can write to flash.
 
 ## Audio and media
 
-[Audio sessions](bsp_extra/) coordinate ES8311 playback and ES7210 capture across Music, Video, Spectrum and AIChats. Each app must stop its workers and close the codec before releasing its session. [Fonts](app_fonts/) load from SPIFFS and [text conversion](text_codec/) handles Chinese titles and lyrics.
+[Audio sessions](audio_session/) coordinate ES8311 playback and ES7210 capture across Music, Video, Spectrum and AIChats. Each app must stop its workers and close the codec before releasing its session. [Fonts](app_fonts/) load from SPIFFS and [text conversion](text_codec/) handles Chinese titles and lyrics.
 
 ## Xiaozhi expressions
 

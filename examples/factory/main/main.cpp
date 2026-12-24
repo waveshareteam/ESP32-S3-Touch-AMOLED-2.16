@@ -9,8 +9,8 @@
 #include <atomic>
 #include <new>
 
-#include "bsp/esp-bsp.h"
-#include "bsp/touch.h"
+#include "factory_io.h"
+#include "esp_board_manager.h"
 #include "esp_brookesia.hpp"
 #include "square_theme.hpp"
 #include "ButtonTest.hpp"
@@ -34,7 +34,7 @@
 #include "SpecAnalyzer.hpp"
 #include "VideoPlayer.hpp"
 #include "XiaozhiApp.hpp"
-#include "bsp_board_extra.h"
+#include "audio_session.h"
 #include "chat_history.h"
 #include "esp_brookesia_app_calculator.hpp"
 #include "rtc_service.h"
@@ -59,7 +59,7 @@ constexpr uint32_t BROOKESIA_LVGL_TASK_STACK_SIZE = 16 * 1024;
 // LCD bus limit is set in display_qspi_tuning.yaml. Narrow regions can
 // span more rows but LVGL never exceeds this byte capacity.
 constexpr uint16_t BROOKESIA_LCD_DRAW_BUFFER_HEIGHT = 4;
-static_assert(BSP_LCD_H_RES * BROOKESIA_LCD_DRAW_BUFFER_HEIGHT * sizeof(uint16_t) <= 4092);
+static_assert(FACTORY_LCD_H_RES * BROOKESIA_LCD_DRAW_BUFFER_HEIGHT * sizeof(uint16_t) <= 4092);
 
 class BootLoadingUi {
 public:
@@ -411,7 +411,8 @@ lv_display_t *start_brookesia_display()
     // internal SRAM directly, without allocating bounce buffers per flush.
     esp_lcd_panel_handle_t panel = nullptr;
     esp_lcd_panel_io_handle_t panel_io = nullptr;
-    if (bsp_display_get_handles(&panel, &panel_io) != ESP_OK) {
+    if (esp_board_manager_init() != ESP_OK ||
+        factory_display_get_handles(&panel, &panel_io) != ESP_OK) {
         return nullptr;
     }
 
@@ -419,8 +420,8 @@ lv_display_t *start_brookesia_display()
         ESP_LV_ADAPTER_DISPLAY_SPI_WITHOUT_PSRAM_DEFAULT_CONFIG(
             panel,
             panel_io,
-            BSP_LCD_H_RES,
-            BSP_LCD_V_RES,
+            FACTORY_LCD_H_RES,
+            FACTORY_LCD_V_RES,
             ESP_LV_ADAPTER_ROTATE_0
         );
     display_config.profile.buffer_height = BROOKESIA_LCD_DRAW_BUFFER_HEIGHT;
@@ -432,7 +433,7 @@ lv_display_t *start_brookesia_display()
     lv_display_add_event_cb(display, co5300_flush_area, LV_EVENT_INVALIDATE_AREA, nullptr);
 
     esp_lcd_touch_handle_t touch = nullptr;
-    if (bsp_touch_get_handle(&touch) != ESP_OK) {
+    if (factory_touch_get_handle(&touch) != ESP_OK) {
         return nullptr;
     }
     const esp_lv_adapter_touch_config_t touch_config =
@@ -444,7 +445,7 @@ lv_display_t *start_brookesia_display()
     // Match the P4 reference startup sequence: keep the panel dark until the
     // first complete loading frame is ready, avoiding a flash of an empty LVGL
     // screen between panel initialization and UI creation.
-    if (bsp_display_backlight_off() != ESP_OK || esp_lv_adapter_start() != ESP_OK) {
+    if (factory_display_backlight_off() != ESP_OK || esp_lv_adapter_start() != ESP_OK) {
         return nullptr;
     }
     return display;
@@ -526,7 +527,7 @@ extern "C" void app_main(void)
 
     // Give the SPI display one complete frame before revealing the AMOLED.
     vTaskDelay(pdMS_TO_TICKS(50));
-    const esp_err_t backlight_result = bsp_display_backlight_on();
+    const esp_err_t backlight_result = factory_display_backlight_on();
     if (backlight_result != ESP_OK) {
         ESP_UTILS_LOGW("Turn display on failed: %s", esp_err_to_name(backlight_result));
     }
@@ -556,7 +557,7 @@ extern "C" void app_main(void)
     }
 
     refresh_boot_loading(boot_loading, "Mounting internal storage...", 34);
-    const esp_err_t storage_result = bsp_spiffs_mount();
+    const esp_err_t storage_result = factory_spiffs_mount();
     if (storage_result != ESP_OK && storage_result != ESP_ERR_INVALID_STATE) {
         ESP_UTILS_LOGW("SPIFFS mount skipped: %s", esp_err_to_name(storage_result));
     }
@@ -564,7 +565,7 @@ extern "C" void app_main(void)
     // Settings exposes the target-board volume control.  Keep the shell usable
     // if an audio peripheral is unavailable during early hardware bring-up.
     refresh_boot_loading(boot_loading, "Starting audio...", 42);
-    const esp_err_t audio_result = bsp_extra_codec_init();
+    const esp_err_t audio_result = session_codec_init();
     if (audio_result != ESP_OK) {
         ESP_UTILS_LOGW("Audio initialization skipped: %s", esp_err_to_name(audio_result));
     }
@@ -578,7 +579,7 @@ extern "C" void app_main(void)
         // Keep begin() atomic, then reparent the loading root because
         // Phone::begin() replaces LVGL's system layer.
         LvLockGuard gui_guard;
-        static_assert(BSP_LCD_H_RES == 480 && BSP_LCD_V_RES == 480);
+        static_assert(FACTORY_LCD_H_RES == 480 && FACTORY_LCD_V_RES == 480);
         static constexpr auto stylesheet = factory::square_theme();
         ESP_UTILS_CHECK_FALSE_EXIT(
             phone->addStylesheet(stylesheet),

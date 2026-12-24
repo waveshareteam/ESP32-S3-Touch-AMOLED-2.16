@@ -33,8 +33,8 @@ constexpr uint32_t NO_DATA_HOPS = 30;
 constexpr int MIC_PANEL_TOP[] = {122, 290};
 constexpr int MIC_PANEL_HEIGHT = 100;
 
-constexpr int W = BSP_LCD_H_RES;
-constexpr int H = BSP_LCD_V_RES;
+constexpr int W = FACTORY_LCD_H_RES;
+constexpr int H = FACTORY_LCD_V_RES;
 constexpr uint32_t OPA_MAX = 32;
 
 inline uint16_t blend565(uint16_t bg, uint16_t fg, uint32_t alpha)
@@ -241,9 +241,9 @@ bool SpecAnalyzer::releaseCodec(CaptureState success_state)
 {
     esp_err_t result = ESP_OK;
     if (_audio_session_acquired.load()) {
-        result = bsp_extra_codec_dev_stop();
+        result = session_codec_dev_stop();
         if (result == ESP_OK) {
-            result = bsp_extra_audio_session_release(BSP_EXTRA_AUDIO_OWNER_SPEC_ANALYZER);
+            result = audio_session_release(AUDIO_OWNER_SPEC_ANALYZER);
             if (result == ESP_OK) {
                 _audio_session_acquired.store(false);
             }
@@ -633,15 +633,15 @@ void SpecAnalyzer::audio_fft_task(void *pvParameters)
         app->_codec_release_result.store(ESP_ERR_INVALID_STATE);
 
         esp_err_t ret =
-            bsp_extra_audio_session_acquire(BSP_EXTRA_AUDIO_OWNER_SPEC_ANALYZER);
+            audio_session_acquire(AUDIO_OWNER_SPEC_ANALYZER);
         if (ret == ESP_OK) {
             app->_audio_session_acquired.store(true);
         }
         if (ret == ESP_OK) {
-            ret = bsp_extra_codec_init();
+            ret = session_codec_init();
         }
         if (ret == ESP_OK && app->_capture_requested.load()) {
-            ret = bsp_extra_codec_set_voice_fs(
+            ret = session_codec_set_voice_fs(
                 CODEC_VOICE_SAMPLE_RATE,
                 CODEC_DEFAULT_BIT_WIDTH,
                 TDM_SLOT_COUNT,
@@ -673,7 +673,7 @@ void SpecAnalyzer::audio_fft_task(void *pvParameters)
             bool frame_read_failed = false;
             for (size_t chunk = 0; chunk < read_chunk_count; ++chunk) {
                 size_t chunk_bytes_read = 0;
-                ret = bsp_extra_i2s_read(
+                ret = session_i2s_read(
                     app->_raw_data + chunk * read_frames * CAPTURE_CHANNELS,
                     read_chunk_bytes,
                     &chunk_bytes_read,

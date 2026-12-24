@@ -17,8 +17,8 @@
 
 #include "audio_track.h"
 #include "media_reader.h"
-#include "bsp/display.h"
-#include "bsp_board_extra.h"
+#include "factory_io.h"
+#include "audio_session.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -594,18 +594,18 @@ bool VideoPlayer::cleanupPlaybackResources()
 esp_err_t VideoPlayer::configureAudio(uint32_t rate, uint8_t channels)
 {
     if (!_audio_session_acquired) {
-        ESP_RETURN_ON_ERROR(bsp_extra_audio_session_acquire(BSP_EXTRA_AUDIO_OWNER_VIDEO),
+        ESP_RETURN_ON_ERROR(audio_session_acquire(AUDIO_OWNER_VIDEO),
                             ESP_UTILS_LOG_TAG, "Acquire playback codec");
         _audio_session_acquired = true;
         if (_stop_requested.load()) {
             return ESP_ERR_INVALID_STATE;
         }
-        ESP_RETURN_ON_ERROR(bsp_extra_codec_init(), ESP_UTILS_LOG_TAG, "Initialize playback codec");
+        ESP_RETURN_ON_ERROR(session_codec_init(), ESP_UTILS_LOG_TAG, "Initialize playback codec");
         _audio_claimed = true;
     }
-    ESP_RETURN_ON_ERROR(bsp_extra_codec_set_fs(rate, 16, channels == 1 ? I2S_SLOT_MODE_MONO :
+    ESP_RETURN_ON_ERROR(session_codec_set_fs(rate, 16, channels == 1 ? I2S_SLOT_MODE_MONO :
                                                I2S_SLOT_MODE_STEREO), ESP_UTILS_LOG_TAG, "Set playback format");
-    _volume.store(bsp_extra_codec_volume_get());
+    _volume.store(session_codec_volume_get());
     return ESP_OK;
 }
 
@@ -614,11 +614,11 @@ esp_err_t VideoPlayer::releaseAudio()
     _volume.store(-1);
     _volume_request.store(-1);
     if (_audio_claimed) {
-        ESP_RETURN_ON_ERROR(bsp_extra_codec_dev_stop(), ESP_UTILS_LOG_TAG, "Close playback codec");
+        ESP_RETURN_ON_ERROR(session_codec_dev_stop(), ESP_UTILS_LOG_TAG, "Close playback codec");
         _audio_claimed = false;
     }
     if (_audio_session_acquired) {
-        ESP_RETURN_ON_ERROR(bsp_extra_audio_session_release(BSP_EXTRA_AUDIO_OWNER_VIDEO),
+        ESP_RETURN_ON_ERROR(audio_session_release(AUDIO_OWNER_VIDEO),
                             ESP_UTILS_LOG_TAG, "Release playback codec");
         _audio_session_acquired = false;
     }
@@ -643,8 +643,8 @@ esp_err_t VideoPlayer::decodeVideo(uint8_t *data, uint32_t size)
     int bytes = 0;
     if (jpeg_dec_get_outbuf_len(_jpeg, &bytes) != JPEG_ERR_OK ||
             bytes <= 0 || !info.width || !info.height ||
-            info.width > BSP_LCD_H_RES || info.height > BSP_LCD_V_RES ||
-            static_cast<size_t>(bytes) > BSP_LCD_H_RES * BSP_LCD_V_RES * sizeof(uint16_t) ||
+            info.width > FACTORY_LCD_H_RES || info.height > FACTORY_LCD_V_RES ||
+            static_cast<size_t>(bytes) > FACTORY_LCD_H_RES * FACTORY_LCD_V_RES * sizeof(uint16_t) ||
             static_cast<size_t>(bytes) < info.width * info.height * sizeof(uint16_t)) {
         return ESP_ERR_INVALID_SIZE;
     }
@@ -741,7 +741,7 @@ esp_err_t VideoPlayer::playFile(const char *path, int &advance, uint32_t start_m
                                          VIDEO_POOL_BYTES, &clip.video), ESP_UTILS_LOG_TAG, "Read video");
     const auto *info = media_reader_info(clip.video);
     if (info->video_info.format != ESP_EXTRACTOR_VIDEO_FORMAT_MJPEG ||
-            info->video_info.width > BSP_LCD_H_RES || info->video_info.height > BSP_LCD_V_RES) {
+            info->video_info.width > FACTORY_LCD_H_RES || info->video_info.height > FACTORY_LCD_V_RES) {
         return ESP_ERR_NOT_SUPPORTED;
     }
     if (media_reader_open(clip.file, ESP_EXTRACTOR_STREAM_TYPE_AUDIO, AUDIO_POOL_BYTES, &clip.audio) == ESP_OK &&
@@ -770,8 +770,8 @@ esp_err_t VideoPlayer::playFile(const char *path, int &advance, uint32_t start_m
         // Only the worker touches the codec, including while paused.
         const int volume = _volume_request.exchange(-1);
         if (volume >= 0 && _audio_claimed) {
-            (void)bsp_extra_codec_volume_set(volume, nullptr);
-            _volume.store(bsp_extra_codec_volume_get());
+            (void)session_codec_volume_set(volume, nullptr);
+            _volume.store(session_codec_volume_get());
         }
         const Command command = _command.exchange(Command::None);
         if (command == Command::Next || command == Command::Previous) {
@@ -858,7 +858,7 @@ esp_err_t VideoPlayer::playFile(const char *path, int &advance, uint32_t start_m
             if (sound_due <= elapsed + 40000 && sound_due <= due + 40000) {
                 const size_t count = std::min(remaining, (rate / 100) * bytes_per_sample);
                 size_t written = 0;
-                if (bsp_extra_i2s_write(reinterpret_cast<uint8_t *>(pcm) + offset, count, &written, 1000) != ESP_OK ||
+                if (session_i2s_write(reinterpret_cast<uint8_t *>(pcm) + offset, count, &written, 1000) != ESP_OK ||
                         written != count) {
                     clip.closeSound();
                     remaining = 0;
@@ -1018,7 +1018,7 @@ void VideoPlayer::updateUi()
             lv_canvas_set_buffer(_canvas, frame.pixels, frame.width, frame.height, LV_COLOR_FORMAT_RGB565);
             lv_obj_set_size(_canvas, frame.width, frame.height);
             lv_obj_center(_canvas);
-            lv_image_set_scale(_canvas, std::min(BSP_LCD_H_RES * 256 / frame.width, BSP_LCD_V_RES * 256 / frame.height));
+            lv_image_set_scale(_canvas, std::min(FACTORY_LCD_H_RES * 256 / frame.width, FACTORY_LCD_V_RES * 256 / frame.height));
         } else {
             // Rebinding the whole canvas would invalidate its complete bounds.
             // LVGL reads aligned RGB565 sources directly without caching.
@@ -1038,13 +1038,13 @@ void VideoPlayer::updateUi()
                 lv_image_get_pivot(_canvas, &pivot);
                 const int cy = area.y1 + pivot.y;
                 const auto *display_buf = lv_display_get_buf_active(lv_obj_get_display(_canvas));
-                const int rows = std::max<int>(1, display_buf->data_size / (BSP_LCD_H_RES * sizeof(uint16_t)));
+                const int rows = std::max<int>(1, display_buf->data_size / (FACTORY_LCD_H_RES * sizeof(uint16_t)));
                 const int top = cy + (frame.first_row - 1 - pivot.y) * scale / 256 - 2;
                 const int bottom = cy + (frame.end_row + 1 - pivot.y) * scale / 256 + 1;
                 area.y1 = top / rows * rows;
                 area.y2 = (bottom / rows + 1) * rows - 1;
                 area.x1 = 0;
-                area.x2 = BSP_LCD_H_RES - 1;
+                area.x2 = FACTORY_LCD_H_RES - 1;
             }
             lv_obj_invalidate_area(_screen, &area);
         }

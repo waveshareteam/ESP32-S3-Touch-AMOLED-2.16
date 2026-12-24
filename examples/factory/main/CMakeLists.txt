@@ -4,7 +4,8 @@ idf_component_register(
     INCLUDE_DIRS "."
     REQUIRES
         brookesia_app_calculator
-        bsp_extra
+        factory_io
+        audio_session
         ButtonTest
         draw
         espressif__esp_lvgl_adapter

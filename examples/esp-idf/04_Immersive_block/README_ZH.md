@@ -15,7 +15,9 @@
 将开发板屏幕朝上平放在水平桌面上，启动校准期间保持静止。
 
 ```bash
-idf.py set-target esp32s3 build flash monitor
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_16
+idf.py build flash monitor
 ```
 
 ## 预期现象

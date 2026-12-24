@@ -12,7 +12,7 @@
 #include <strings.h>
 
 #include "driver/usb_serial_jtag.h"
-#include "bsp_board_extra.h"
+#include "audio_session.h"
 #include "VideoPlayer.hpp"
 #include "XiaozhiUi.hpp"
 #include "esp_heap_caps.h"
@@ -422,19 +422,19 @@ void report_audio_stats(const char *phase, const AudioStats &stats)
 
 void command_audio_probe()
 {
-    if (bsp_extra_audio_session_get_owner() != BSP_EXTRA_AUDIO_OWNER_NONE) {
+    if (audio_session_get_owner() != AUDIO_OWNER_NONE) {
         reply("UIDIAG AUDIO BUSY owner=%s\n",
-              bsp_extra_audio_owner_name(bsp_extra_audio_session_get_owner()));
+              audio_owner_name(audio_session_get_owner()));
         return;
     }
 
-    esp_err_t result = bsp_extra_audio_session_acquire(BSP_EXTRA_AUDIO_OWNER_MUSIC);
+    esp_err_t result = audio_session_acquire(AUDIO_OWNER_MUSIC);
     if (result != ESP_OK) {
         reply("UIDIAG AUDIO ERR acquire=%s\n", esp_err_to_name(result));
         return;
     }
 
-    const int original_volume = bsp_extra_codec_volume_get();
+    const int original_volume = session_codec_volume_get();
     auto *record = static_cast<int16_t *>(heap_caps_malloc(
         AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     auto *tone = static_cast<int16_t *>(heap_caps_malloc(
@@ -447,13 +447,13 @@ void command_audio_probe()
             result = ESP_ERR_NO_MEM;
             break;
         }
-        result = bsp_extra_codec_init();
+        result = session_codec_init();
         if (result != ESP_OK) {
             break;
         }
-        result = bsp_extra_codec_set_voice_fs(
+        result = session_codec_set_voice_fs(
             AUDIO_SAMPLE_RATE, CODEC_DEFAULT_BIT_WIDTH, AUDIO_SLOT_COUNT,
-            BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK, BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK);
+            ES7210_TDM_ALL_SLOTS_MASK, ES7210_PHYSICAL_FRONT_MIC_MASK);
         if (result != ESP_OK) {
             break;
         }
@@ -462,7 +462,7 @@ void command_audio_probe()
         // Discard codec/ADC startup samples before measuring the quiet baseline.
         for (size_t chunk = 0; chunk < AUDIO_BASELINE_CHUNKS * 2; ++chunk) {
             size_t read = 0;
-            result = bsp_extra_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
+            result = session_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
             if (result != ESP_OK) {
                 break;
             }
@@ -472,7 +472,7 @@ void command_audio_probe()
         }
         for (size_t chunk = 0; chunk < AUDIO_BASELINE_CHUNKS; ++chunk) {
             size_t read = 0;
-            result = bsp_extra_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
+            result = session_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
             if (result != ESP_OK) {
                 break;
             }
@@ -483,7 +483,7 @@ void command_audio_probe()
         }
         report_audio_stats("baseline", baseline);
 
-        result = bsp_extra_codec_volume_set(30, nullptr);
+        result = session_codec_volume_set(30, nullptr);
         if (result != ESP_OK) {
             break;
         }
@@ -498,7 +498,7 @@ void command_audio_probe()
                 tone[frame * 2 + 1] = sample;
             }
             size_t written = 0;
-            result = bsp_extra_i2s_write(tone, AUDIO_CHUNK_FRAMES * 2 * sizeof(int16_t), &written, 1000);
+            result = session_i2s_write(tone, AUDIO_CHUNK_FRAMES * 2 * sizeof(int16_t), &written, 1000);
             if (result != ESP_OK || written != AUDIO_CHUNK_FRAMES * 2 * sizeof(int16_t)) {
                 if (result == ESP_OK) {
                     result = ESP_FAIL;
@@ -506,7 +506,7 @@ void command_audio_probe()
                 break;
             }
             size_t read = 0;
-            result = bsp_extra_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
+            result = session_i2s_read(record, AUDIO_CHUNK_FRAMES * AUDIO_SLOT_COUNT * sizeof(int16_t), &read, 1000);
             if (result != ESP_OK) {
                 break;
             }
@@ -518,16 +518,16 @@ void command_audio_probe()
     } while (false);
 
     if (original_volume >= 0) {
-        (void)bsp_extra_codec_volume_set(original_volume, nullptr);
+        (void)session_codec_volume_set(original_volume, nullptr);
     }
-    (void)bsp_extra_codec_dev_stop();
+    (void)session_codec_dev_stop();
     if (record != nullptr) {
         heap_caps_free(record);
     }
     if (tone != nullptr) {
         heap_caps_free(tone);
     }
-    (void)bsp_extra_audio_session_release(BSP_EXTRA_AUDIO_OWNER_MUSIC);
+    (void)audio_session_release(AUDIO_OWNER_MUSIC);
     if (result == ESP_OK) {
         reply("UIDIAG AUDIO END OK\n");
     } else {

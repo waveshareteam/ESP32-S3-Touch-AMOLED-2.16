@@ -6,10 +6,9 @@
 #include "freertos/task.h"
 #include "esp_system.h"
 #include "esp_log.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "example_display.h"
 #include "esp_dsp.h"
-#include "bsp_board_extra.h"
+#include "analyzer_audio.h"
 
 #define TAG "audio_fft"
 
@@ -43,7 +42,7 @@ void audio_fft_task(void *pvParameters)
     dsps_wind_hann_f32(wind, N_SAMPLES);
     ESP_LOGI(TAG, "FFT and window initialized");
 
-    if (bsp_extra_codec_init() != ESP_OK)
+    if (analyzer_codec_init() != ESP_OK)
     {
         ESP_LOGE(TAG, "Audio codec init failed");
         vTaskDelete(NULL);
@@ -54,7 +53,7 @@ void audio_fft_task(void *pvParameters)
 
     while (1)
     {
-        ret = bsp_extra_i2s_read(raw_data, N_SAMPLES * CHANNELS * sizeof(int16_t), &bytes_read, portMAX_DELAY);
+        ret = analyzer_i2s_read(raw_data, N_SAMPLES * CHANNELS * sizeof(int16_t), &bytes_read, portMAX_DELAY);
         if (ret != ESP_OK || bytes_read != N_SAMPLES * CHANNELS * sizeof(int16_t))
         {
             ESP_LOGW(TAG, "I2S read error: %d, bytes: %d", ret, bytes_read);
@@ -187,15 +186,10 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Starting Audio Spectrum Analyzer");
 
-    lv_display_t *disp = bsp_display_start();
-    if (disp)
-    {
-        bsp_display_backlight_on();
-    }
-
-    bsp_display_lock(-1);
+    ESP_ERROR_CHECK(example_display_start());
+    ESP_ERROR_CHECK(esp_lv_adapter_lock(-1));
     lv_example_canvas_10();
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
 
     xTaskCreate(audio_fft_task, "audio_fft", 6 * 1024, NULL, 5, NULL);
 }

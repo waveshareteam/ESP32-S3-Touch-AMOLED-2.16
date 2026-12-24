@@ -1,0 +1,19 @@
+# Only the factory firmware programs the PMU as part of display startup.
+peripherals:
+  - name: i2c_master
+    config:
+      port: 1
+  - name: spi_display
+    config:
+      spi_bus_config:
+        max_transfer_sz: 460800  # 480 x 480 RGB565
+devices:
+  - name: display_lcd
+    depends_on: []
+    config:
+      io_spi_config:
+        trans_queue_depth: 3
+  - name: lcd_touch
+    depends_on: []
+    dependencies:
+      waveshare/esp_lcd_touch_cst9217: "2.0.0"

@@ -8,6 +8,9 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "sdkconfig.h"
+#include "esp_board_manager.h"
+#include "esp_board_periph.h"
+#include "gen_board_device_custom.h"
 
 #define TAG "main"
 
@@ -37,20 +40,22 @@ static void IRAM_ATTR pmu_irq_handler(void *arg) {
 
 // I2C init with new API
 esp_err_t i2c_init() {
-    i2c_master_bus_config_t bus_config = {};
-    bus_config.i2c_port = I2C_MASTER_NUM;
-    bus_config.sda_io_num = I2C_MASTER_SDA_IO;
-    bus_config.scl_io_num = I2C_MASTER_SCL_IO;
-    bus_config.clk_source = I2C_CLK_SRC_DEFAULT;
-
-    esp_err_t ret = i2c_new_master_bus(&bus_config, &i2c_bus_handle);
-    if (ret != ESP_OK) {
-        return ret;
-    }
+    // Use only the selected board's bus. XPowers owns the PMU registers.
+    const dev_custom_axp2101_power_manager_config_t *pmu = nullptr;
+    const i2c_master_bus_config_t *defaults = nullptr;
+    ESP_ERROR_CHECK(esp_board_manager_get_device_config("axp2101_power_manager", (void **)&pmu));
+    ESP_ERROR_CHECK(esp_board_manager_get_periph_config(pmu->peripheral_name, (void **)&defaults));
+    i2c_master_bus_config_t bus = *defaults;
+    // Retain the monitor's menuconfig overrides.
+    bus.i2c_port = I2C_MASTER_NUM;
+    bus.sda_io_num = I2C_MASTER_SDA_IO;
+    bus.scl_io_num = I2C_MASTER_SCL_IO;
+    ESP_ERROR_CHECK(esp_board_periph_override_config(pmu->peripheral_name, &bus, sizeof(bus)));
+    ESP_ERROR_CHECK(esp_board_periph_ref_handle(pmu->peripheral_name, (void **)&i2c_bus_handle));
 
     i2c_device_config_t dev_config = {};
     dev_config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dev_config.device_address = 0x34;
+    dev_config.device_address = pmu->i2c_addr;
     dev_config.scl_speed_hz = I2C_MASTER_FREQ_HZ;
     dev_config.scl_wait_us = 0;
     dev_config.flags.disable_ack_check = 0;
